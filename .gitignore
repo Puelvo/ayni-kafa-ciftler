@@ -1,0 +1,7 @@
+# İmza anahtarı asla yüklenmez
+*.jks
+*.keystore
+*.apk
+*.idsig
+derleme/
+.claude/
