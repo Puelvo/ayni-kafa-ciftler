@@ -4,6 +4,7 @@
 
 - 9 konuda 180 soru, ayrıca kendi sorularınızı ekleme
 - Dört soru çeşidi: tek kelime, çizim, hangimiz, 1-10
+- Beş renkle çizim, açılan çizimi dokunup büyütme
 - Çizimleri soru, isimler ve tarihle galeriye kaydetme
 - İnternetsiz çalışır, internet izni istemez
 
