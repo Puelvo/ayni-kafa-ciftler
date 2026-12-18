@@ -18,7 +18,7 @@
   }
 
   function turSirasi(rng) {
-    const t = ['kelime', 'kelime', 'kelime', 'kelime', 'cizim', 'cizim', 'hangimiz', 'hangimiz', 'skala', 'skala'];
+    const t = ['kelime', 'kelime', 'kelime', 'cizim', 'cizim', 'birlikte', 'hangimiz', 'hangimiz', 'skala', 'skala'];
     for (let i = t.length - 1; i > 0; i--) {
       const j = Math.floor(rng() * (i + 1));
       [t[i], t[j]] = [t[j], t[i]];

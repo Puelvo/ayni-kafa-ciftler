@@ -64,3 +64,12 @@ dialog p { font-weight:700; margin-bottom:18px; } dialog::backdrop { background:
 .sure { font-weight:700; font-size:16px; margin-bottom:6px; }
 .dar main { padding:12px 20px; gap:8px; } .dar .it { gap:8px; } .dar h2 { font-size:25px; }
 .karar { display:grid; grid-template-columns:1fr 1fr; gap:10px; } .karar .dugme:first-child { grid-column:1 / -1; }
+.serit { aspect-ratio:960 / 70; border-radius:18px 18px 0 0; border-bottom:3px dashed var(--murekkep); }
+.serit + canvas { border-top:0; border-radius:0 0 18px 18px; }
+.birlesik { width:min(190px, 60%); margin:0 auto; border:3px solid var(--murekkep); border-radius:18px; overflow:hidden; text-align:center; }
+.birlesik b { padding:4px 10px; font-size:15px; } .birlesik img { width:100%; display:block; background:var(--beyaz); }
+#buyuk img { max-height:calc(100vh - 190px); object-fit:contain; background:var(--beyaz); }
+.konfeti { position:fixed; inset:0; overflow:hidden; pointer-events:none; z-index:5; }
+.konfeti i { position:absolute; left:50%; top:55%; width:12px; height:16px; border-radius:3px; }
+.altsira { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.it > .venn { max-height:130px; }

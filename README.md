@@ -2,8 +2,9 @@
 
 Çiftler için, tek Android telefonu elden ele vererek oynanan ortak puanlı oyun. Aynı soruya gizlice cevap verirsiniz, cevaplar birlikte açılır.
 
-- 9 konuda 180 soru, ayrıca kendi sorularınızı ekleme
-- Dört soru çeşidi: tek kelime, çizim, hangimiz, 1-10
+- 9 konuda 216 soru, ayrıca kendi sorularınızı ekleme
+- Beş soru çeşidi: tek kelime, çizim, birlikte çiz, hangimiz, 1-10
+- Geri sayımda titreşim ve ses, aynı cevapta kutlama
 - Beş renkle çizim, açılan çizimi dokunup büyütme
 - Çizimleri soru, isimler ve tarihle galeriye kaydetme
 - İnternetsiz çalışır, internet izni istemez

@@ -5,8 +5,8 @@ Kullanıcının partneriyle yan yana, tek Android telefonu elden ele vererek oyn
 
 ## Hedefler
 - 10 turluk, 15-20 dakikalık oyun.
-- Dört tur çeşidi: tek kelime, çizim (40 sn), hangimiz, skala (1-10).
-- Dokuz konuda 180 Türkçe soru; sorulanlar hemen tekrar gelmez.
+- Beş tur çeşidi: tek kelime, çizim (40 sn), birlikte çiz (biri üst, öbürü alt yarı; ikinci yalnızca ince bir şerit görür), hangimiz, skala (1-10).
+- Dokuz konuda 216 Türkçe soru; sorulanlar hemen tekrar gelmez.
 - Oyundan önce bir ya da daha fazla konu seçilir, seçim hatırlanır. Kendi soruları ayrı bir konudur.
 - Oyun içinden kendi sorularını ekleme ve silme.
 - İnternetsiz çalışma.

@@ -33,7 +33,7 @@ test('yüzde ve seviye', () => {
 test('on turun çeşit dağılımı', () => {
   const t = C.turSirasi(Math.random);
   const say = x => t.filter(y => y === x).length;
-  assert.deepEqual(['kelime', 'cizim', 'hangimiz', 'skala'].map(say), [4, 2, 2, 2]);
+  assert.deepEqual(['kelime', 'cizim', 'birlikte', 'hangimiz', 'skala'].map(say), [3, 2, 1, 2, 2]);
 });
 test('soru denetimi', () => {
   assert.ok(C.soruDenetle([], '  a ').hata);
@@ -41,11 +41,11 @@ test('soru denetimi', () => {
   assert.ok(C.soruDenetle([s('İlk film?')], 'ilk FİLM?').hata);
   assert.equal(C.soruDenetle([], '  İlk   film? ').metin, 'İlk film?');
 });
-test('180 soru, tekrar yok, her konu bir oyunu doldurur', () => {
-  assert.equal(SORULAR.length, 180);
-  for (const k of SORULAR.KONULAR) assert.deepEqual(['kelime', 'cizim', 'hangimiz', 'skala'].map(t => SORULAR.filter(q => q.konu === k.id && q.tur === t).length), [8, 4, 4, 4], k.ad);
-  assert.equal(new Set(SORULAR.map(q => q.id)).size, 180);
-  assert.equal(new Set(SORULAR.map(q => q.metin)).size, 180);
+test('216 soru, tekrar yok, her konu bir oyunu doldurur', () => {
+  assert.equal(SORULAR.length, 216);
+  for (const k of SORULAR.KONULAR) assert.deepEqual(['kelime', 'cizim', 'hangimiz', 'skala', 'birlikte'].map(t => SORULAR.filter(q => q.konu === k.id && q.tur === t).length), [8, 4, 4, 4, 4], k.ad);
+  assert.equal(new Set(SORULAR.map(q => q.id)).size, 216);
+  assert.equal(new Set(SORULAR.map(q => q.metin)).size, 216);
   for (const q of SORULAR) assert.ok(!C.soruDenetle([], q.metin).hata, q.metin);
 });
 test('yazı satırlara bölünür, uzun kelime taşmaz', () => {
