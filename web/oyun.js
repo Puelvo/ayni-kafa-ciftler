@@ -1,6 +1,7 @@
 (function () {
   const C = window.Cekirdek;
-  const TURLER = { kelime: 'Tek kelime', cizim: 'Çizim', hangimiz: 'Hangimiz?', skala: '1-10' };
+  const TURLER = { kelime: 'Tek kelime', cizim: 'Çizim', hangimiz: 'Hangimiz?', skala: '1-10', birlikte: 'Birlikte çiz' };
+  const cizimMi = q => q.tur === 'cizim' || q.tur === 'birlikte';
   const ekran = document.getElementById('ekran');
   const cikis = document.getElementById('cikis');
   const buyuk = document.getElementById('buyuk');
@@ -22,6 +23,42 @@
   let oyun = null;      // null: oyun yok
   let konum = 'giris';
   let zamanlayici = null;
+
+  // --- ses, titreşim, kutlama ---
+  let sesAcik = oku('ses', { acik: true }).acik;
+  let sesAygiti = null;
+  function cal(...notalar) { // [frekans, başlangıç, süre]
+    if (!sesAcik) return;
+    try {
+      sesAygiti = sesAygiti || new AudioContext();
+      sesAygiti.resume();
+      for (const [f, bas, sure] of notalar) {
+        const t = sesAygiti.currentTime + bas, o = sesAygiti.createOscillator(), g = sesAygiti.createGain();
+        o.type = 'triangle'; o.frequency.value = f;
+        g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.25, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + sure);
+        o.connect(g).connect(sesAygiti.destination); o.start(t); o.stop(t + sure);
+      }
+    } catch (e) { /* ses olmadan da oynanır */ }
+  }
+  const titret = desen => { if (navigator.vibrate) navigator.vibrate(desen); };
+  function kutla() {
+    titret([60, 50, 60, 50, 180]);
+    cal([523, 0, .18], [659, .1, .18], [784, .2, .18], [1047, .3, .45]);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const kat = h('div', { class: 'konfeti', 'aria-hidden': 'true' });
+    document.body.append(kat);
+    for (let i = 0; i < 44; i++) {
+      const p = h('i', { style: `background:${['#FFC93C', '#86BCFF', '#1C1B3A', '#fff'][i % 4]}` });
+      kat.append(p);
+      const x = (Math.random() - .5) * innerWidth * 1.1, y = -innerHeight * (.25 + Math.random() * .45);
+      p.animate([
+        { transform: 'translate(0,0)', opacity: 1 },
+        { transform: `translate(${x * .7}px,${y}px) rotate(${Math.random() * 500}deg)`, opacity: 1, offset: .4, easing: 'ease-in' },
+        { transform: `translate(${x}px,${innerHeight * .6}px) rotate(${Math.random() * 1200}deg)`, opacity: 0 }
+      ], { duration: 1300 + Math.random() * 500, easing: 'ease-out', fill: 'forwards' });
+    }
+    setTimeout(() => kat.remove(), 1900);
+  }
 
   // --- yardımcılar ---
   function h(ad, oz, ...cocuk) {
@@ -83,7 +120,12 @@
       h('label', { class: 'i1' }, 'İkinci oyuncu', b),
       hata),
       dugme('Konuları seç', basla),
-      h('button', { class: 'metinli', onclick: soruListesi }, 'Kendi sorularımız'));
+      h('div', { class: 'altsira' }, h('button', { class: 'metinli', 'aria-pressed': sesAcik, onclick: e => {
+        sesAcik = !sesAcik; yaz('ses', { acik: sesAcik });
+        e.currentTarget.textContent = sesAcik ? 'Ses açık' : 'Ses kapalı'; e.currentTarget.setAttribute('aria-pressed', sesAcik);
+        cal([784, 0, .15]);
+      } }, sesAcik ? 'Ses açık' : 'Ses kapalı'),
+      h('button', { class: 'metinli', onclick: soruListesi }, 'Kendi sorularımız')));
   }
 
   // --- konu seçimi ---
@@ -138,12 +180,12 @@
       oyun.cevaplar[kim] = typeof deger === 'function' ? deger() : deger;
       if (kim === oyun.ilk) perde(1 - kim); else geriSayim();
     };
-    goster('o' + kim + (q.tur === 'cizim' ? ' dar' : ''),
+    goster('o' + kim + (cizimMi(q) ? ' dar' : ''),
       h('div', { class: 'ust' }, h('span', {}, `${isimler[kim]} cevaplıyor`), h('span', {}, `${oyun.tur + 1} / ${oyun.turlar.length}`)),
       h('div', { class: 'it' },
         h('p', { class: 'kucuk' }, `${konuAdi(q)}, ${TURLER[q.tur].toLocaleLowerCase('tr')}`),
         h('h2', {}, q.metin),
-        GIRDI[q.tur](ayarla, bitir)),
+        GIRDI[q.tur](ayarla, bitir, kim)),
       gonder,
       h('button', { class: 'metinli', onclick: () => yeniSoru(kim) }, 'Bu soruyu geç'));
   }
@@ -170,39 +212,63 @@
         h('div', { class: 'uclar' }, h('span', {}, '1 hiç'), h('span', {}, '10 çok')));
     },
     cizim(ayarla) {
-      const BOY = 960, SURE = 40;
-      const tuval = h('canvas', { width: BOY, height: BOY, 'aria-label': 'Çizim alanı' });
-      const c = tuval.getContext('2d');
-      const bilgi = h('span', {}, `İlk çizgide ${SURE} saniye başlar`);
-      let parmak = null, kalan = SURE, basladi = false, renk = RENKLER[0][1];
-      const boyalar = RENKLER.map(([ad, kod]) => h('button', {
-        class: 'boya', style: 'background:' + kod, 'aria-label': ad, 'aria-pressed': kod === renk,
-        onclick: () => { renk = kod; boyalar.forEach((d, i) => d.setAttribute('aria-pressed', RENKLER[i][1] === renk)); }
-      }));
-      c.fillStyle = '#fff'; c.fillRect(0, 0, BOY, BOY);
-      const nokta = e => { const k = tuval.getBoundingClientRect(); return [(e.clientX - k.left) / k.width * BOY, (e.clientY - k.top) / k.height * BOY]; };
-      tuval.addEventListener('pointerdown', e => {
-        if (parmak !== null || kalan <= 0) return;
-        parmak = e.pointerId;
-        try { tuval.setPointerCapture(parmak); } catch (_) { /* yakalama olmadan da çizilir */ }
-        c.strokeStyle = renk; c.lineWidth = 15; c.lineCap = c.lineJoin = 'round';
-        const [x, y] = nokta(e);
-        c.beginPath(); c.moveTo(x, y); c.lineTo(x + .1, y); c.stroke();
-        ayarla(() => tuval.toDataURL('image/png'));
-        if (!basladi) {
-          basladi = true; bilgi.textContent = `${SURE} saniye`;
-          zamanlayici = setInterval(() => {
-            kalan--; bilgi.textContent = kalan > 0 ? `${kalan} saniye` : 'Süre bitti';
-            if (kalan <= 0) { clearInterval(zamanlayici); parmak = null; boyalar.forEach(d => { d.disabled = true; }); }
-          }, 1000);
-        }
-      });
-      tuval.addEventListener('pointermove', e => { if (e.pointerId !== parmak) return; c.lineTo(...nokta(e)); c.stroke(); });
-      const birak = e => { if (e.pointerId === parmak) parmak = null; };
-      tuval.addEventListener('pointerup', birak); tuval.addEventListener('pointercancel', birak);
-      return h('div', {}, h('p', { class: 'sure' }, bilgi), tuval, h('div', { class: 'boyalar' }, boyalar));
+      return cizimAlani(960, tuval => ayarla(() => tuval.toDataURL('image/png')));
+    },
+    // İlk çizen üst yarıyı yapar. İkinci yalnızca birleşme yerindeki ince şeridi görür.
+    birlikte(ayarla, bitir, kim) {
+      const ust = kim === oyun.ilk;
+      const alan = cizimAlani(YARIM, tuval => ayarla(() => tuval));
+      if (!ust) {
+        const serit = h('canvas', { width: EN, height: SERIT, class: 'serit', 'aria-label': 'Üst yarının alt kenarı' });
+        serit.getContext('2d').drawImage(oyun.cevaplar[oyun.ilk], 0, YARIM - SERIT, EN, SERIT, 0, 0, EN, SERIT);
+        alan.querySelector('canvas').before(serit);
+      }
+      return h('div', {}, h('p', { class: 'kucuk' }, ust
+        ? 'Sen üst yarıyı çiz. Çizgilerin alt kenara kadar insin.'
+        : 'Sen alt yarıyı çiz. Şeritteki çizgilerden devam et.'), alan);
     }
   };
+
+  const EN = 960, YARIM = 640, SERIT = 70;
+  function cizimAlani(BOY, degisti) {
+    const SURE = 40;
+    const tuval = h('canvas', { width: EN, height: BOY, style: `aspect-ratio:${EN} / ${BOY}`, 'aria-label': 'Çizim alanı' });
+    const c = tuval.getContext('2d');
+    const bilgi = h('span', {}, `İlk çizgide ${SURE} saniye başlar`);
+    let parmak = null, kalan = SURE, basladi = false, renk = RENKLER[0][1];
+    const boyalar = RENKLER.map(([ad, kod]) => h('button', {
+      class: 'boya', style: 'background:' + kod, 'aria-label': ad, 'aria-pressed': kod === renk,
+      onclick: () => { renk = kod; boyalar.forEach((d, i) => d.setAttribute('aria-pressed', RENKLER[i][1] === renk)); }
+    }));
+    c.fillStyle = '#fff'; c.fillRect(0, 0, EN, BOY);
+    const nokta = e => { const k = tuval.getBoundingClientRect(); return [(e.clientX - k.left) / k.width * EN, (e.clientY - k.top) / k.height * BOY]; };
+    tuval.addEventListener('pointerdown', e => {
+      if (parmak !== null || kalan <= 0) return;
+      parmak = e.pointerId;
+      try { tuval.setPointerCapture(parmak); } catch (_) { /* yakalama olmadan da çizilir */ }
+      c.strokeStyle = renk; c.lineWidth = 15; c.lineCap = c.lineJoin = 'round';
+      const [x, y] = nokta(e);
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x + .1, y); c.stroke();
+      degisti(tuval);
+      if (!basladi) {
+        basladi = true; bilgi.textContent = `${SURE} saniye`;
+        zamanlayici = setInterval(() => {
+          kalan--; bilgi.textContent = kalan > 0 ? `${kalan} saniye` : 'Süre bitti';
+          if (kalan <= 0) { clearInterval(zamanlayici); parmak = null; boyalar.forEach(d => { d.disabled = true; }); }
+        }, 1000);
+      }
+    });
+    tuval.addEventListener('pointermove', e => { if (e.pointerId !== parmak) return; c.lineTo(...nokta(e)); c.stroke(); });
+    const birak = e => { if (e.pointerId === parmak) parmak = null; };
+    tuval.addEventListener('pointerup', birak); tuval.addEventListener('pointercancel', birak);
+    return h('div', {}, h('p', { class: 'sure' }, bilgi), tuval, h('div', { class: 'boyalar' }, boyalar));
+  }
+
+  function birlestir(ust, alt) {
+    const t = h('canvas', { width: EN, height: YARIM * 2 }), c = t.getContext('2d');
+    c.drawImage(ust, 0, 0); c.drawImage(alt, 0, YARIM);
+    return t.toDataURL('image/png');
+  }
 
   function perde(kim) {
     konum = 'perde';
@@ -217,8 +283,10 @@
     konum = 'sayim';
     let n = 3;
     const sayi = h('div', { class: 'buyuksayi', role: 'status' }, '3');
+    const vur = () => { titret(50); cal([330, 0, .15]); };
     goster('', h('div', { class: 'it' }, h('h2', { style: 'text-align:center' }, 'İkiniz de ekrana bakın'), sayi));
-    zamanlayici = setInterval(() => { n--; if (n) sayi.textContent = n; else acilis(); }, 800);
+    vur();
+    zamanlayici = setInterval(() => { n--; if (n) { sayi.textContent = n; vur(); } else { titret(160); cal([660, 0, .35]); acilis(); } }, 800);
   }
 
   function buyut(q, src, ad) {
@@ -229,14 +297,22 @@
     buyuk.showModal();
   }
 
-  function cevapKutulari(q, cevaplar) {
+  function cizimResmi(q, src, ad) {
+    const ac = e => { e.stopPropagation(); buyut(q, src, ad); };
+    return h('img', {
+      src, alt: `${ad} çizimi, büyütmek için dokunun`, role: 'button', tabindex: 0,
+      onclick: ac, onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); ac(e); } }
+    });
+  }
+
+  function cevapKutulari({ soru: q, cevaplar, birlesik, ust }) {
+    if (q.tur === 'birlikte') return h('div', { class: 'birlesik' },
+      h('b', { class: `tek s${ust}` }, `Üst: ${isimler[ust]}`),
+      cizimResmi(q, birlesik, `${isimler[ust]} ve ${isimler[1 - ust]}`),
+      h('b', { class: `tek s${1 - ust}` }, `Alt: ${isimler[1 - ust]}`));
     return h('div', { class: 'cevaplar' + (q.tur === 'kelime' || q.tur === 'hangimiz' ? ' alt' : '') }, [0, 1].map(i =>
       h('div', { class: `cevap s${i}` }, h('b', { class: 'tek' }, isimler[i]),
-        q.tur === 'cizim' ? h('img', {
-          src: cevaplar[i], alt: `${isimler[i]} çizimi, büyütmek için dokunun`, role: 'button', tabindex: 0,
-          onclick: e => { e.stopPropagation(); buyut(q, cevaplar[i], isimler[i]); },
-          onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); buyut(q, cevaplar[i], isimler[i]); } }
-        })
+        q.tur === 'cizim' ? cizimResmi(q, cevaplar[i], isimler[i])
           : h('span', { class: q.tur === 'hangimiz' ? 'tek' : null }, q.tur === 'hangimiz' ? isimler[cevaplar[i]] : String(cevaplar[i])))));
   }
 
@@ -244,17 +320,26 @@
   const resimYukle = src => new Promise((tamam, hata) => { const r = new Image(); r.onload = () => tamam(r); r.onerror = hata; r.src = src; });
 
   async function kartCiz(k) {
-    const resimler = await Promise.all(k.cevaplar.map(resimYukle));
+    const resimler = await Promise.all((k.birlesik ? [k.birlesik] : k.cevaplar).map(resimYukle));
+    const kutuBoy = k.birlesik ? 1140 : 620;
     const t = document.createElement('canvas'), c = t.getContext('2d');
     const yazi = (boy, kalin) => `${kalin} ${boy}px system-ui, Roboto, sans-serif`;
     c.font = yazi(56, 800);
     const satirlar = C.satirlaraBol(k.soru.metin, s => c.measureText(s).width, 1080);
     const ust = 60 + satirlar.length * 68 + 24;
-    t.width = 1200; t.height = ust + 640 + 100;
+    t.width = 1200; t.height = ust + kutuBoy + 120;
     c.fillStyle = '#F3F5FC'; c.fillRect(0, 0, t.width, t.height);
     c.fillStyle = '#1C1B3A'; c.textBaseline = 'top'; c.font = yazi(56, 800);
     satirlar.forEach((s, i) => c.fillText(s, 60, 60 + i * 68));
-    resimler.forEach((r, i) => {
+    if (k.birlesik) {
+      c.drawImage(resimler[0], 210, ust + 70, 780, 1000);
+      [k.ust, 1 - k.ust].forEach((kim, i) => {
+        const y = ust + i * 1070;
+        c.fillStyle = kim ? '#86BCFF' : '#FFC93C'; c.fillRect(210, y, 780, 70);
+        c.fillStyle = '#1C1B3A'; c.font = yazi(40, 800); c.fillText(`${i ? 'Alt' : 'Üst'}: ${k.isimler[kim]}`, 230, y + 14, 740);
+      });
+      c.strokeStyle = '#1C1B3A'; c.lineWidth = 5; c.strokeRect(210, ust, 780, kutuBoy);
+    } else resimler.forEach((r, i) => {
       const x = 60 + i * 550;
       c.fillStyle = i ? '#86BCFF' : '#FFC93C'; c.fillRect(x, ust, 530, 620);
       c.fillStyle = '#1C1B3A'; c.font = yazi(40, 800); c.fillText(k.isimler[i], x + 20, ust + 24, 490);
@@ -262,7 +347,7 @@
       c.strokeStyle = '#1C1B3A'; c.lineWidth = 5; c.strokeRect(x, ust, 530, 620);
     });
     c.font = yazi(30, 600);
-    c.fillText('Aynı Kafa, ' + k.tarih.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }), 60, ust + 655);
+    c.fillText('Aynı Kafa, ' + k.tarih.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }), 60, ust + kutuBoy + 35);
     return t.toDataURL('image/png');
   }
 
@@ -280,32 +365,41 @@
       k.kaydedildi = sonuc === 'tamam';
       d.disabled = k.kaydedildi;
       d.textContent = { tamam: 'Galeriye kaydedildi', izin: 'İzin verip tekrar dokunun' }[sonuc] || 'Kaydedilemedi, tekrar deneyin';
-    } }, 'Çizimleri kaydet');
+    } }, k.birlesik ? 'Çizimi kaydet' : 'Çizimleri kaydet');
     return d;
   }
 
   function acilis() {
     konum = 'acilis';
-    const { soru, cevaplar } = oyun;
+    const { soru, cevaplar, ilk } = oyun;
+    const birlikte = soru.tur === 'birlikte';
     const puan = C.otomatikPuan(soru.tur, cevaplar[0], cevaplar[1]);
-    const kayit = { soru, cevaplar, isimler: isimler.slice(), tarih: new Date() };
+    const kayit = { soru, cevaplar: birlikte ? null : cevaplar, birlesik: birlikte ? birlestir(cevaplar[ilk], cevaplar[1 - ilk]) : null, ust: ilk, isimler: isimler.slice(), tarih: new Date() };
     const kaydet = p => {
       oyun.kayitlar.push(Object.assign(kayit, { puan: p }));
       oyun.tur++;
       if (oyun.tur >= oyun.turlar.length) son(); else yeniSoru(oyun.tur % 2);
     };
-    const kutular = cevapKutulari(soru, cevaplar); kutular.classList.add('patla');
+    // Oylanan sorularda kutlama biter, sonra sıradaki soru gelir.
+    const oyla = p => {
+      if (p < 2) { kaydet(p); return; }
+      document.body.classList.add('ortak');
+      ekran.querySelectorAll('.karar button').forEach(d => { d.disabled = true; });
+      kutla();
+      zamanlayici = setTimeout(() => kaydet(2), 1300);
+    };
+    const kutular = cevapKutulari(kayit); kutular.classList.add('patla');
     const sonraki = oyun.tur + 1 >= oyun.turlar.length ? 'Sonucu gör' : h('span', { class: 'tek' }, `Sıradaki: ${isimler[(oyun.tur + 1) % 2]}`);
-    goster(puan === 2 ? 'ortak' : '',
+    goster((puan === 2 ? 'ortak' : '') + (birlikte ? ' dar' : ''),
       h('div', { class: 'ust' }, h('span', {}, `${oyun.tur + 1} / ${oyun.turlar.length}`)),
       h('div', { class: 'it' }, h('h2', {}, soru.metin), kutular,
-        soru.tur === 'cizim' ? h('p', { class: 'kucuk' }, 'Büyütmek için çizime dokunun.') : null,
-        soru.tur === 'cizim' ? kaydetDugmesi(kayit) : null,
-        h('h2', {}, puan === null ? 'Aynı kafada mısınız?' : ['Bu sefer değil', 'Yakın: 1 puan', 'Aynı kafa: 2 puan'][puan])),
+        cizimMi(soru) ? h('div', { class: 'altsira' }, h('span', { class: 'kucuk' }, 'Büyütmek için dokunun'), kaydetDugmesi(kayit)) : null,
+        h('h2', {}, birlikte ? 'Nasıl oldu?' : puan === null ? 'Aynı kafada mısınız?' : ['Bu sefer değil', 'Yakın: 1 puan', 'Aynı kafa: 2 puan'][puan])),
       puan === null
         ? h('div', { class: 'karar' },
-          dugme('Aynı kafa', () => kaydet(2)), dugme('Yakın', () => kaydet(1), 'bos'), dugme('Hiç', () => kaydet(0), 'bos'))
+          ...(birlikte ? ['Şaheser', 'Fena değil', 'Felaket'] : ['Aynı kafa', 'Yakın', 'Hiç']).map((y, i) => dugme(y, () => oyla(2 - i), i ? 'bos' : '')))
         : dugme(sonraki, () => kaydet(puan)));
+    if (puan === 2) kutla();
   }
 
   // --- son ---
@@ -314,7 +408,7 @@
     const y = C.yuzde(oyun.kayitlar.map(k => k.puan));
     const kartlar = oyun.kayitlar.map(k => {
       const kart = h('button', { class: 'kayit', 'aria-pressed': 'false', onclick: () => kartlar.forEach(d => d.setAttribute('aria-pressed', d === kart)) },
-        h('p', {}, k.soru.metin), cevapKutulari(k.soru, k.cevaplar));
+        h('p', {}, k.soru.metin), cevapKutulari(k));
       return kart;
     });
     goster('', venn(y / 100),
@@ -323,7 +417,7 @@
       h('h2', {}, C.seviye(y)),
       dugme('Yeniden oyna', konuSec),
       kartlar.length ? h('p', { style: 'font-weight:700' }, 'Gecenin en komiği hangisiydi? Dokunup seçin.') : null,
-      ...kartlar.flatMap((kart, i) => oyun.kayitlar[i].soru.tur === 'cizim' ? [kart, kaydetDugmesi(oyun.kayitlar[i])] : [kart]));
+      ...kartlar.flatMap((kart, i) => cizimMi(oyun.kayitlar[i].soru) ? [kart, kaydetDugmesi(oyun.kayitlar[i])] : [kart]));
   }
 
   // --- kendi soruları ---

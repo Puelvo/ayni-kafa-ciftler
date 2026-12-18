@@ -15,7 +15,7 @@ try {
   Copy-Item -LiteralPath "$PSScriptRoot\android" -Destination $k -Recurse
   Copy-Item -LiteralPath "$PSScriptRoot\web" -Destination $k -Recurse
   & "$bt\aapt2.exe" compile --dir "$a\res" -o "$o\res.zip"; Test-Step 'aapt2 compile'
-  & "$bt\aapt2.exe" link -o "$o\ham.apk" -I $jar --manifest "$a\AndroidManifest.xml" -A "$k\web" --min-sdk-version 26 --target-sdk-version 34 --version-code 7 --version-name 1.6 "$o\res.zip"; Test-Step 'aapt2 link'
+  & "$bt\aapt2.exe" link -o "$o\ham.apk" -I $jar --manifest "$a\AndroidManifest.xml" -A "$k\web" --min-sdk-version 26 --target-sdk-version 34 --version-code 8 --version-name 1.7 "$o\res.zip"; Test-Step 'aapt2 link'
   & javac -encoding UTF-8 -source 8 -target 8 -Xlint:-options -bootclasspath $jar -classpath "$bt\core-lambda-stubs.jar" -d "$o\sinif" "$a\src\com\aynikafa\MainActivity.java"; Test-Step 'javac'
   $siniflar = (Get-ChildItem "$o\sinif" -Recurse -Filter *.class).FullName
   & "$bt\d8.bat" --release --min-api 26 --lib $jar --output $o $siniflar; Test-Step 'd8'

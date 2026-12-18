@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.aynikafa">
     <!-- Yalnızca Android 9 ve öncesinde galeriye yazmak için gerekir. -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+    <uses-permission android:name="android.permission.VIBRATE" />
     <application
         android:label="@string/ad"
         android:icon="@mipmap/simge"
