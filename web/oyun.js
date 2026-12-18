@@ -3,6 +3,8 @@
   const TURLER = { kelime: 'Tek kelime', cizim: 'Çizim', hangimiz: 'Hangimiz?', skala: '1-10' };
   const ekran = document.getElementById('ekran');
   const cikis = document.getElementById('cikis');
+  const buyuk = document.getElementById('buyuk');
+  const RENKLER = [['Siyah', '#1C1B3A'], ['Kırmızı', '#E5383B'], ['Sarı', '#FFC300'], ['Yeşil', '#2BA84A'], ['Mavi', '#2176FF']];
 
   // --- kayıt ---
   const oku = (ad, yedek) => { try { return JSON.parse(localStorage.getItem(ad)) || yedek; } catch (e) { return yedek; } };
@@ -136,7 +138,7 @@
       oyun.cevaplar[kim] = typeof deger === 'function' ? deger() : deger;
       if (kim === oyun.ilk) perde(1 - kim); else geriSayim();
     };
-    goster('o' + kim,
+    goster('o' + kim + (q.tur === 'cizim' ? ' dar' : ''),
       h('div', { class: 'ust' }, h('span', {}, `${isimler[kim]} cevaplıyor`), h('span', {}, `${oyun.tur + 1} / ${oyun.turlar.length}`)),
       h('div', { class: 'it' },
         h('p', { class: 'kucuk' }, `${konuAdi(q)}, ${TURLER[q.tur].toLocaleLowerCase('tr')}`),
@@ -168,11 +170,15 @@
         h('div', { class: 'uclar' }, h('span', {}, '1 hiç'), h('span', {}, '10 çok')));
     },
     cizim(ayarla) {
-      const BOY = 640;
+      const BOY = 960;
       const tuval = h('canvas', { width: BOY, height: BOY, 'aria-label': 'Çizim alanı' });
       const c = tuval.getContext('2d');
       const bilgi = h('span', {}, 'İlk çizgide 30 saniye başlar');
-      let parmak = null, kalan = 30, basladi = false;
+      let parmak = null, kalan = 30, basladi = false, renk = RENKLER[0][1];
+      const boyalar = RENKLER.map(([ad, kod]) => h('button', {
+        class: 'boya', style: 'background:' + kod, 'aria-label': ad, 'aria-pressed': kod === renk,
+        onclick: () => { renk = kod; boyalar.forEach((d, i) => d.setAttribute('aria-pressed', RENKLER[i][1] === renk)); }
+      }));
       const temizle = () => { c.fillStyle = '#fff'; c.fillRect(0, 0, BOY, BOY); ayarla(null); };
       const nokta = e => { const k = tuval.getBoundingClientRect(); return [(e.clientX - k.left) / k.width * BOY, (e.clientY - k.top) / k.height * BOY]; };
       const sil = h('button', { class: 'metinli', onclick: temizle }, 'Sil');
@@ -180,7 +186,7 @@
         if (parmak !== null || kalan <= 0) return;
         parmak = e.pointerId;
         try { tuval.setPointerCapture(parmak); } catch (_) { /* yakalama olmadan da çizilir */ }
-        c.strokeStyle = '#1C1B3A'; c.lineWidth = 10; c.lineCap = c.lineJoin = 'round';
+        c.strokeStyle = renk; c.lineWidth = 15; c.lineCap = c.lineJoin = 'round';
         const [x, y] = nokta(e);
         c.beginPath(); c.moveTo(x, y); c.lineTo(x + .1, y); c.stroke();
         ayarla(() => tuval.toDataURL('image/png'));
@@ -188,7 +194,7 @@
           basladi = true; bilgi.textContent = '30 saniye';
           zamanlayici = setInterval(() => {
             kalan--; bilgi.textContent = kalan > 0 ? `${kalan} saniye` : 'Süre bitti';
-            if (kalan <= 0) { clearInterval(zamanlayici); parmak = null; ayarla(() => tuval.toDataURL('image/png')); sil.disabled = true; sil.style.visibility = 'hidden'; }
+            if (kalan <= 0) { clearInterval(zamanlayici); parmak = null; ayarla(() => tuval.toDataURL('image/png')); sil.disabled = true; boyalar.forEach(d => { d.disabled = true; }); sil.style.visibility = 'hidden'; }
           }, 1000);
         }
       });
@@ -196,7 +202,7 @@
       const birak = e => { if (e.pointerId === parmak) parmak = null; };
       tuval.addEventListener('pointerup', birak); tuval.addEventListener('pointercancel', birak);
       temizle();
-      return h('div', {}, tuval, h('div', { class: 'ust' }, bilgi, sil));
+      return h('div', {}, h('p', { class: 'sure' }, bilgi), tuval, h('div', { class: 'boyalar' }, boyalar, sil));
     }
   };
 
@@ -217,10 +223,22 @@
     zamanlayici = setInterval(() => { n--; if (n) sayi.textContent = n; else acilis(); }, 800);
   }
 
+  function buyut(q, src, ad) {
+    document.getElementById('buyukSoru').textContent = q.metin;
+    document.getElementById('buyukAd').textContent = ad;
+    const r = document.getElementById('buyukResim');
+    r.src = src; r.alt = `${ad} çizimi`;
+    buyuk.showModal();
+  }
+
   function cevapKutulari(q, cevaplar) {
     return h('div', { class: 'cevaplar' + (q.tur === 'kelime' || q.tur === 'hangimiz' ? ' alt' : '') }, [0, 1].map(i =>
       h('div', { class: `cevap s${i}` }, h('b', { class: 'tek' }, isimler[i]),
-        q.tur === 'cizim' ? h('img', { src: cevaplar[i], alt: `${isimler[i]} çizimi` })
+        q.tur === 'cizim' ? h('img', {
+          src: cevaplar[i], alt: `${isimler[i]} çizimi, büyütmek için dokunun`, role: 'button', tabindex: 0,
+          onclick: e => { e.stopPropagation(); buyut(q, cevaplar[i], isimler[i]); },
+          onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); buyut(q, cevaplar[i], isimler[i]); } }
+        })
           : h('span', { class: q.tur === 'hangimiz' ? 'tek' : null }, q.tur === 'hangimiz' ? isimler[cevaplar[i]] : String(cevaplar[i])))));
   }
 
@@ -283,10 +301,11 @@
     goster(puan === 2 ? 'ortak' : '',
       h('div', { class: 'ust' }, h('span', {}, `${oyun.tur + 1} / ${oyun.turlar.length}`)),
       h('div', { class: 'it' }, h('h2', {}, soru.metin), kutular,
+        soru.tur === 'cizim' ? h('p', { class: 'kucuk' }, 'Büyütmek için çizime dokunun.') : null,
         soru.tur === 'cizim' ? kaydetDugmesi(kayit) : null,
         h('h2', {}, puan === null ? 'Aynı kafada mısınız?' : ['Bu sefer değil', 'Yakın: 1 puan', 'Aynı kafa: 2 puan'][puan])),
       puan === null
-        ? h('div', { class: 'secim', style: 'gap:8px' },
+        ? h('div', { class: 'karar' },
           dugme('Aynı kafa', () => kaydet(2)), dugme('Yakın', () => kaydet(1), 'bos'), dugme('Hiç', () => kaydet(0), 'bos'))
         : dugme(sonraki, () => kaydet(puan)));
   }
@@ -335,8 +354,10 @@
 
   document.getElementById('kal').onclick = () => cikis.close();
   document.getElementById('cik').onclick = () => { cikis.close(); giris(); };
+  buyuk.onclick = () => buyuk.close(); // nereye dokunulsa kapanır
   // Android geri tuşu. 'cik' dönerse uygulama kapanır.
   window.geriTusu = function () {
+    if (buyuk.open) { buyuk.close(); return ''; }
     if (cikis.open) { cikis.close(); return ''; }
     if (konum === 'giris') return 'cik';
     if (konum === 'liste' || konum === 'son' || konum === 'konular') { giris(); return ''; }
