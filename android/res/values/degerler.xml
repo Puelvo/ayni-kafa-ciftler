@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ad">Aynı Kafa</string>
+    <color name="zemin">#F3F5FC</color>
+    <color name="murekkep">#1C1B3A</color>
+    <style name="Tema" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/zemin</item>
+        <item name="android:statusBarColor">@color/murekkep</item>
+        <item name="android:navigationBarColor">@color/murekkep</item>
+    </style>
+</resources>
