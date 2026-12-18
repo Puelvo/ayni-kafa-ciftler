@@ -53,7 +53,7 @@ dialog p { font-weight:700; margin-bottom:18px; } dialog::backdrop { background:
 .konu { min-height:64px; padding:10px 12px; border:3px solid var(--murekkep); border-radius:18px; background:transparent; font-weight:800; font-size:17px; line-height:1.15; }
 .konu[aria-pressed=true] { background:var(--yesil); }
 .tek { display:block; min-width:0; width:100%; white-space:nowrap; }
-.boyalar { display:flex; justify-content:space-between; align-items:center; margin-top:12px; padding-left:6px; }
+.boyalar { display:flex; justify-content:space-between; align-items:center; margin-top:12px; padding:0 6px; }
 .boya { width:44px; height:44px; padding:0; border-radius:50%; border:3px solid var(--murekkep); }
 .boya[aria-pressed=true] { box-shadow:0 0 0 3px var(--beyaz), 0 0 0 6px var(--murekkep); }
 .boya:disabled { opacity:.35; }

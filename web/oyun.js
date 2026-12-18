@@ -170,18 +170,17 @@
         h('div', { class: 'uclar' }, h('span', {}, '1 hiç'), h('span', {}, '10 çok')));
     },
     cizim(ayarla) {
-      const BOY = 960;
+      const BOY = 960, SURE = 40;
       const tuval = h('canvas', { width: BOY, height: BOY, 'aria-label': 'Çizim alanı' });
       const c = tuval.getContext('2d');
-      const bilgi = h('span', {}, 'İlk çizgide 30 saniye başlar');
-      let parmak = null, kalan = 30, basladi = false, renk = RENKLER[0][1];
+      const bilgi = h('span', {}, `İlk çizgide ${SURE} saniye başlar`);
+      let parmak = null, kalan = SURE, basladi = false, renk = RENKLER[0][1];
       const boyalar = RENKLER.map(([ad, kod]) => h('button', {
         class: 'boya', style: 'background:' + kod, 'aria-label': ad, 'aria-pressed': kod === renk,
         onclick: () => { renk = kod; boyalar.forEach((d, i) => d.setAttribute('aria-pressed', RENKLER[i][1] === renk)); }
       }));
-      const temizle = () => { c.fillStyle = '#fff'; c.fillRect(0, 0, BOY, BOY); ayarla(null); };
+      c.fillStyle = '#fff'; c.fillRect(0, 0, BOY, BOY);
       const nokta = e => { const k = tuval.getBoundingClientRect(); return [(e.clientX - k.left) / k.width * BOY, (e.clientY - k.top) / k.height * BOY]; };
-      const sil = h('button', { class: 'metinli', onclick: temizle }, 'Sil');
       tuval.addEventListener('pointerdown', e => {
         if (parmak !== null || kalan <= 0) return;
         parmak = e.pointerId;
@@ -191,18 +190,17 @@
         c.beginPath(); c.moveTo(x, y); c.lineTo(x + .1, y); c.stroke();
         ayarla(() => tuval.toDataURL('image/png'));
         if (!basladi) {
-          basladi = true; bilgi.textContent = '30 saniye';
+          basladi = true; bilgi.textContent = `${SURE} saniye`;
           zamanlayici = setInterval(() => {
             kalan--; bilgi.textContent = kalan > 0 ? `${kalan} saniye` : 'Süre bitti';
-            if (kalan <= 0) { clearInterval(zamanlayici); parmak = null; ayarla(() => tuval.toDataURL('image/png')); sil.disabled = true; boyalar.forEach(d => { d.disabled = true; }); sil.style.visibility = 'hidden'; }
+            if (kalan <= 0) { clearInterval(zamanlayici); parmak = null; boyalar.forEach(d => { d.disabled = true; }); }
           }, 1000);
         }
       });
       tuval.addEventListener('pointermove', e => { if (e.pointerId !== parmak) return; c.lineTo(...nokta(e)); c.stroke(); });
       const birak = e => { if (e.pointerId === parmak) parmak = null; };
       tuval.addEventListener('pointerup', birak); tuval.addEventListener('pointercancel', birak);
-      temizle();
-      return h('div', {}, h('p', { class: 'sure' }, bilgi), tuval, h('div', { class: 'boyalar' }, boyalar, sil));
+      return h('div', {}, h('p', { class: 'sure' }, bilgi), tuval, h('div', { class: 'boyalar' }, boyalar));
     }
   };
 
