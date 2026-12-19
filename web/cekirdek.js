@@ -26,10 +26,14 @@
     return t;
   }
 
-  function otomatikPuan(tur, a, b) {
-    if (tur === 'hangimiz') return a === b ? 2 : 0;
+  // 2-5 kişilik puan: hangimiz için çoğunluk, skala için en uç iki cevabın farkı.
+  function grupPuani(tur, cevaplar) {
+    if (tur === 'hangimiz') {
+      const en = Math.max(...cevaplar.map(c => cevaplar.filter(x => x === c).length));
+      return en === cevaplar.length ? 2 : en * 2 > cevaplar.length ? 1 : 0;
+    }
     if (tur === 'skala') {
-      const fark = Math.abs(a - b);
+      const fark = Math.max(...cevaplar) - Math.min(...cevaplar);
       return fark <= 1 ? 2 : fark <= 3 ? 1 : 0;
     }
     return null;
@@ -58,6 +62,23 @@
     return { metin: m };
   }
 
+  function konuDenetle(konular, ad) {
+    const a = sade(ad);
+    if (a.length < 2) return { hata: 'Konu adı en az 2 karakter olsun.' };
+    if (a.length > 24) return { hata: 'Konu adı en fazla 24 karakter olabilir.' };
+    const kucuk = a.toLocaleLowerCase('tr');
+    if (konular.some(k => sade(k.ad).toLocaleLowerCase('tr') === kucuk)) return { hata: 'Bu konu zaten var.' };
+    return { ad: a };
+  }
+
+  // Konusuz eski sorular 'ozel' konusuna alınır. Girdiler değişmez.
+  function ozelleriTasi(ozeller, ozelKonular) {
+    const yeni = ozeller.map(q => q.konu ? q : { ...q, konu: 'ozel' });
+    const konular = ozelKonular.slice();
+    if (yeni.some((q, i) => q !== ozeller[i]) && !konular.some(k => k.id === 'ozel')) konular.push({ id: 'ozel', ad: 'Kendi sorularımız' });
+    return { ozeller: yeni, ozelKonular: konular };
+  }
+
   // olc: yazının genişliğini veren işlev. Sığmayan uzun kelimeler harften bölünür.
   function satirlaraBol(metin, olc, genislik) {
     const satirlar = [];
@@ -78,5 +99,5 @@
     return satirlar;
   }
 
-  return { satirlaraBol, soruSec, turSirasi, otomatikPuan, yuzde, seviye, soruDenetle };
+  return { satirlaraBol, soruSec, turSirasi, grupPuani, yuzde, seviye, soruDenetle, konuDenetle, ozelleriTasi };
 });
