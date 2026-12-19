@@ -4,17 +4,33 @@
 })(this, function () {
   const rastgele = (dizi, rng) => dizi[Math.floor(rng() * dizi.length)];
 
-  // gorulen: eskiden yeniye sıralı kimlikler. kullanilan: bu oyunda çıkanlar.
-  function soruSec(sorular, gorulen, kullanilan, tur, rng) {
+  // Soru günlüğü: { oyuncu: { soruKimligi: son sorulma zamanı } }. Aynı isim, yazımı farklı olsa da aynı oyuncudur.
+  const oyuncuAnahtari = ad => ad.trim().replace(/\s+/g, ' ').toLocaleLowerCase('tr');
+  function gunlugeYaz(gunluk, isimler, id, zaman) {
+    const yeni = { ...gunluk };
+    for (const ad of isimler) { const k = oyuncuAnahtari(ad); yeni[k] = { ...yeni[k], [id]: zaman }; }
+    return yeni;
+  }
+  // 1.7'nin isimsiz listesi (eskiden yeniye) telefondaki oyunculara yazılır.
+  const eskiListeyiTasi = (gorulen, isimler) => gorulen.reduce((g, id, i) => gunlugeYaz(g, isimler.filter(ad => ad.trim()), id, i + 1), {});
+
+  // Masadakilerden en az kişinin gördüğü soru gelir; eşitse istenen çeşit. Hiç görülmemişler rastgele, görülmüşlerden en eskisi.
+  // kullanilan: bu oyunda çıkanlar.
+  function soruSec(sorular, gunluk, isimler, kullanilan, tur, rng) {
     const kalan = sorular.filter(q => !kullanilan.includes(q.id));
-    const ayniTur = kalan.filter(q => q.tur === tur);
-    const havuz = ayniTur.length ? ayniTur : kalan;
-    if (!havuz.length) return null;
-    const yeni = havuz.filter(q => !gorulen.includes(q.id));
-    const ozel = yeni.filter(q => q.ozel);
-    if (ozel.length) return rastgele(ozel, rng);
-    if (yeni.length) return rastgele(yeni, rng);
-    return havuz.reduce((a, b) => gorulen.indexOf(b.id) < gorulen.indexOf(a.id) ? b : a);
+    if (!kalan.length) return null;
+    const kayitlar = isimler.map(ad => gunluk[oyuncuAnahtari(ad)] || {});
+    const goren = q => kayitlar.filter(k => k[q.id]).length;
+    const enAz = Math.min(...kalan.map(goren));
+    const adaylar = kalan.filter(q => goren(q) === enAz);
+    const ayniTur = adaylar.filter(q => q.tur === tur);
+    const havuz = ayniTur.length ? ayniTur : adaylar;
+    if (enAz) {
+      const son = q => Math.max(...kayitlar.map(k => k[q.id] || 0));
+      return havuz.reduce((a, b) => son(b) < son(a) ? b : a);
+    }
+    const ozel = havuz.filter(q => q.ozel);
+    return rastgele(ozel.length ? ozel : havuz, rng);
   }
 
   function turSirasi(rng) {
@@ -99,5 +115,5 @@
     return satirlar;
   }
 
-  return { satirlaraBol, soruSec, turSirasi, grupPuani, yuzde, seviye, soruDenetle, konuDenetle, ozelleriTasi };
+  return { satirlaraBol, soruSec, gunlugeYaz, eskiListeyiTasi, turSirasi, grupPuani, yuzde, seviye, soruDenetle, konuDenetle, ozelleriTasi };
 });

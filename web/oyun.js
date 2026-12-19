@@ -24,7 +24,9 @@
   const adlariKaydet = () => yaz('isimler', isimler);
   let ozeller = oku('ozeller', []);
   let ozelKonular = oku('ozelKonular', []);
-  let gorulen = oku('gorulen', []);
+  // Kime hangi soru ne zaman soruldu. Yalnızca bu telefonda durur.
+  let gunluk = oku('gunluk', null);
+  if (!gunluk) { gunluk = C.eskiListeyiTasi(oku('gorulen', []), isimler); yaz('gunluk', gunluk); }
   // 1.7'den gelen konusuz sorular 'Kendi sorularımız' konusuna taşınır.
   const tasindi = C.ozelleriTasi(ozeller, ozelKonular);
   if (JSON.stringify(tasindi) !== JSON.stringify({ ozeller, ozelKonular })) {
@@ -248,11 +250,11 @@
   // --- tur ---
   // baslayan: bu soruyu ilk cevaplayan. Sıra baslayandan başlayıp herkesi dolaşır.
   function yeniSoru(baslayan) {
-    const q = C.soruSec(oyun.sorular, gorulen, oyun.kullanilan, oyun.turlar[oyun.tur], Math.random);
+    const q = C.soruSec(oyun.sorular, gunluk, oyun.isimler, oyun.kullanilan, oyun.turlar[oyun.tur], Math.random);
     if (!q) { if (oyun.kayitlar.length) son(); else konuSec(); return; }
     const n = oyun.isimler.length;
     oyun.kullanilan.push(q.id);
-    gorulen = gorulen.filter(id => id !== q.id).concat(q.id); yaz('gorulen', gorulen);
+    gunluk = C.gunlugeYaz(gunluk, oyun.isimler, q.id, Date.now()); yaz('gunluk', gunluk);
     oyun.soru = q; oyun.cevaplar = new Array(n).fill(null); oyun.ilk = baslayan; oyun.adim = 0;
     oyun.sira = Array.from({ length: n }, (_, i) => (baslayan + i) % n);
     soruEkrani();
