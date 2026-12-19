@@ -73,3 +73,25 @@ dialog p { font-weight:700; margin-bottom:18px; } dialog::backdrop { background:
 .konfeti i { position:absolute; left:50%; top:55%; width:12px; height:16px; border-radius:3px; }
 .altsira { display:flex; justify-content:space-between; align-items:center; gap:10px; }
 .it > .venn { max-height:130px; }
+[hidden] { display:none!important; }
+h3 { font-size:19px; line-height:1.2; font-weight:800; overflow-wrap:anywhere; }
+.giris { gap:10px; } .giris > .venn { max-height:96px; }
+.mod { min-height:48px; border:3px solid var(--murekkep); border-radius:18px; background:transparent; font-weight:800; font-size:18px; }
+.mod[aria-pressed=true] { background:var(--murekkep); color:var(--beyaz); }
+.anahtar { min-width:96px; min-height:44px; padding:8px 16px; border:3px solid var(--murekkep); border-radius:18px; background:transparent; font-weight:800; }
+.anahtar[aria-checked=true] { background:var(--yesil); }
+.grup { display:flex; flex-direction:column; gap:8px; }
+:root { --o2:#FF9EAE; --o3:#C9B1FF; --o4:#FFA866; }
+body.o2 { background:var(--o2); } body.o3 { background:var(--o3); } body.o4 { background:var(--o4); }
+.s2 { background:var(--o2)!important; color:var(--murekkep)!important; } .s3 { background:var(--o3)!important; color:var(--murekkep)!important; }
+.s4 { background:var(--o4)!important; color:var(--murekkep)!important; }
+label.i2 input { background:var(--o2); } label.i3 input { background:var(--o3); } label.i4 input { background:var(--o4); }
+.giris input[type=text] { min-height:52px; padding:10px 14px; }
+.giris > .venn { max-height:72px; }
+.giris .altsira { justify-content:center; gap:16px; }
+.altsira.sik { flex-wrap:wrap; justify-content:center; gap:0 8px; } .altsira.sik .metinli { font-size:15px; padding:8px 6px; }
+.metinli:disabled { opacity:.35; }
+.diller { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; }
+.secim.cok .dugme { min-height:56px; font-size:22px; }
+.cevaplar.cok .cevap { padding:8px 12px; }
+.altsira { flex-wrap:wrap; } .altsira .metinli { white-space:nowrap; padding-inline:4px; }

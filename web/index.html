@@ -9,19 +9,30 @@
 <body>
 <main id="ekran"></main>
 <dialog id="cikis">
-  <p>Oyundan çıkılsın mı? Bu oyunun cevapları silinir.</p>
+  <p data-t="Oyundan çıkılsın mı? Arşive eklemediğiniz cevaplar silinir.">Oyundan çıkılsın mı? Arşive eklemediğiniz cevaplar silinir.</p>
   <div class="yan">
-    <button class="dugme bos" id="kal">Oyuna dön</button>
-    <button class="dugme" id="cik">Çık</button>
+    <button class="dugme bos" id="kal" data-t="Oyuna dön">Oyuna dön</button>
+    <button class="dugme" id="cik" data-t="Çık">Çık</button>
   </div>
 </dialog>
-<dialog id="buyuk" aria-label="Büyütülmüş çizim">
+<dialog id="onay">
+  <p id="onayYazi"></p>
+  <div class="yan">
+    <button class="dugme bos" id="onayVazgec" data-t="Vazgeç">Vazgeç</button>
+    <button class="dugme" id="onayTamam" data-t="Sil">Sil</button>
+  </div>
+</dialog>
+<dialog id="buyuk" aria-label="Büyütülmüş çizim" data-ta="Büyütülmüş çizim">
   <p id="buyukSoru"></p>
   <img id="buyukResim" alt="">
-  <div class="ust"><span id="buyukAd"></span><button class="metinli" id="buyukKapat">Kapat</button></div>
+  <div class="ust"><span id="buyukAd"></span><button class="metinli" id="buyukKapat" data-t="Kapat">Kapat</button></div>
 </dialog>
+<script src="diller.js"></script>
 <script src="cekirdek.js"></script>
 <script src="sorular.js"></script>
+<script src="sorular.en.js"></script>
+<script src="sorular.de.js"></script>
+<script src="arsiv.js"></script>
 <script src="oyun.js"></script>
 </body>
 </html>
