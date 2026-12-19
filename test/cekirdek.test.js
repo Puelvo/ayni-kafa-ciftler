@@ -4,18 +4,55 @@ const C = require('../web/cekirdek.js');
 const ilk = () => 0;
 const s = (id, tur = 'kelime', ozel = false) => ({ id, tur, metin: id, ozel });
 
+const IKILI = ['Ozan', 'Ece'];
+const gor = (...ids) => ids.reduce((g, id, i) => C.gunlugeYaz(g, IKILI, id, i + 1), {});
+const sec = (sorular, gunluk, kullanilan = [], tur = 'kelime', isimler = IKILI) => C.soruSec(sorular, gunluk, isimler, kullanilan, tur, ilk);
+
 test('görülmemiş soru önce gelir', () => {
-  assert.equal(C.soruSec([s('a'), s('b')], ['a'], [], 'kelime', ilk).id, 'b');
+  assert.equal(sec([s('a'), s('b')], gor('a')).id, 'b');
 });
 test('görülmemiş özel soru hazır sorudan önce gelir', () => {
-  assert.equal(C.soruSec([s('a'), s('b', 'kelime', true)], [], [], 'kelime', ilk).id, 'b');
+  assert.equal(sec([s('a'), s('b', 'kelime', true)], {}).id, 'b');
 });
 test('hepsi görüldüyse en eski görülen gelir', () => {
-  assert.equal(C.soruSec([s('a'), s('b')], ['b', 'a'], [], 'kelime', ilk).id, 'b');
+  assert.equal(sec([s('a'), s('b')], gor('b', 'a')).id, 'b');
+});
+test('çeşitte yeni soru kalmadıysa görülmüş yerine başka çeşitten yeni soru gelir', () => {
+  assert.equal(sec([s('a'), s('c', 'cizim')], gor('a')).id, 'c');
 });
 test('çeşit bitince başka çeşide geçer, hiç yoksa null', () => {
-  assert.equal(C.soruSec([s('a'), s('c', 'cizim')], [], ['a'], 'kelime', ilk).id, 'c');
-  assert.equal(C.soruSec([s('a')], [], ['a'], 'kelime', ilk), null);
+  assert.equal(sec([s('a'), s('c', 'cizim')], {}, ['a']).id, 'c');
+  assert.equal(sec([s('a')], {}, ['a']), null);
+});
+test('günlük isme bağlı: başka oyunculara etkisi yok, sıra ve yazım fark etmez', () => {
+  const g = gor('a');
+  assert.equal(sec([s('a'), s('b')], g, [], 'kelime', ['Ali', 'Can']).id, 'a');
+  assert.equal(sec([s('a'), s('b')], g, [], 'kelime', [' ece', 'OZAN ']).id, 'b');
+  assert.deepEqual(Object.keys(C.gunlugeYaz(C.gunlugeYaz({}, ['İrem  Su'], 'a', 1), ['irem su'], 'b', 2)), ['irem su']);
+});
+test('herkesin gördüğü yerine yalnızca bir kişinin gördüğü gelir', () => {
+  const g = C.gunlugeYaz(gor('a'), ['Ozan', 'Can'], 'b', 99);
+  assert.equal(sec([s('a'), s('b')], g).id, 'b');
+});
+test('gunlugeYaz girdiyi değiştirmez', () => {
+  const g = gor('a'); C.gunlugeYaz(g, IKILI, 'b', 5);
+  assert.deepEqual(Object.keys(g.ozan), ['a']);
+});
+test('1.7 listesi iki isme de sırasıyla taşınır, boş isim yazılmaz', () => {
+  assert.deepEqual(C.eskiListeyiTasi(['x', 'y'], ['Ozan', 'Ece']), { ozan: { x: 1, y: 2 }, ece: { x: 1, y: 2 } });
+  assert.deepEqual(C.eskiListeyiTasi(['x'], ['', '']), {});
+});
+test('gerçek sorularla: 216 soru bitmeden tekrar yok, 21 oyun', () => {
+  const S = require('../web/sorular.js');
+  let g = {}, zaman = 0; const cikan = [];
+  for (let oyun = 0; oyun < 21; oyun++) {
+    const kullanilan = [];
+    for (const tur of C.turSirasi(Math.random)) {
+      const q = C.soruSec(S, g, IKILI, kullanilan, tur, Math.random);
+      kullanilan.push(q.id); cikan.push(q.id); g = C.gunlugeYaz(g, IKILI, q.id, ++zaman);
+    }
+  }
+  assert.equal(new Set(cikan).size, 210);
 });
 test('iki oyuncuda puan', () => {
   assert.equal(C.grupPuani('hangimiz', [1, 1]), 2);

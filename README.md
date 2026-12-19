@@ -6,6 +6,7 @@
 - Kendi sorularınızı var olan konulara ya da yeni açtığınız konulara ekleme
 - Türkçe, İngilizce ve Almanca
 - İsterseniz cevapları telefondaki Arşiv'de saklama; siz dokunmadıkça hiçbir şey saklanmaz
+- Sorulan sorular oyuncu adıyla telefonda tutulur; aynı kişilere yeni soru bitmeden eskisi gelmez
 - Beş soru çeşidi: tek kelime, çizim, birlikte çiz, hangimiz, 1-10
 - Geri sayımda titreşim ve ses, aynı cevapta kutlama, düğme sesi; ses ve titreşim ayrı ayrı kapanır
 - Beş renkle çizim, açılan çizimi dokunup büyütme
